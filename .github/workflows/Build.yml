@@ -1,0 +1,104 @@
+ApelinoMotion/
+├── build.gradle
+├── settings.gradle
+└── src/main/
+    ├── java/com/apelino/motion/
+    │   ├── ApelinoMotionClient.java
+    │   ├── MotionConfig.java
+    │   └── MotionSettingsScreen.java
+    └── resources/
+        └── fabric.mod.json
+package com.apelino.motion;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
+
+public class ApelinoMotionClient implements ClientModInitializer {
+
+    @Override
+    public void onInitializeClient() {
+        MotionConfig.load();
+
+        KeyBinding key = KeyBindingHelper.registerKeyBinding(
+            new KeyBinding(
+                "key.apelino_motion.menu",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_H,
+                "category.apelino_motion"
+            )
+        );
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (key.wasPressed()) {
+                if (client.currentScreen == null) {
+                    client.setScreen(new MotionSettingsScreen());
+                }
+            }
+        });
+    }
+}
+package com.apelino.motion;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class MotionConfig {
+
+    static float handX = 0;
+    static float handY = 0;
+    static float handZ = 0;
+    static float handScale = 1.0f;
+
+    static boolean smoothView = true;
+    static boolean soundify = true;
+
+    static float soundVolume = 0.5f;
+
+    private static final Gson GSON =
+        new GsonBuilder().setPrettyPrinting().create();
+
+    private static final Path FILE =
+        FabricLoader.getInstance().getConfigDir()
+        .resolve("apelino-motion.json");
+
+    public static void save() {
+        try {
+            Files.writeString(
+                FILE,
+                GSON.toJson(new MotionConfig())
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void load() {
+        try {
+            if (Files.exists(FILE)) {
+                MotionConfig c = GSON.fromJson(
+                    Files.readString(FILE),
+                    MotionConfig.class
+                );
+
+                if (c != null) {
+                    handX = c.handX;
+                    handY = c.handY;
+                    handZ = c.handZ;
+                    handScale = c.handScale;
+                    smoothView = c.smoothView;
+                    soundify = c.soundify;
+                    soundVolume = c.soundVolume;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
