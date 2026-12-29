@@ -1,0 +1,22 @@
+name: Build Mod
+on:
+  workflow_dispatch:
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: unzip -o *.zip -d mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.8"
+      - run: gradle build
+        working-directory: mod
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mod-jar
+          path: mod/build/libs/*.jar
